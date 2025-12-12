@@ -1,5 +1,5 @@
-[![Database MCP](https://github.com/loadept/db-mcp/actions/workflows/build.yml/badge.svg)](https://github.com/loadept/db-mcp/actions/workflows/build.yml)
-[![Database MCP](https://github.com/loadept/db-mcp/actions/workflows/docker.yml/badge.svg)](https://github.com/loadept/db-mcp/actions/workflows/docker.yml)
+[![Database MCP](https://github.com/loadept/db-mcp/actions/workflows/release_workflow.yml/badge.svg)](https://github.com/loadept/db-mcp/actions/workflows/release_workflow.yml)
+[![Database MCP](https://github.com/loadept/db-mcp/actions/workflows/docker_latest_workflow.yml/badge.svg)](https://github.com/loadept/db-mcp/actions/workflows/docker_latest_workflow.yml)
 
 # db-mcp
 
