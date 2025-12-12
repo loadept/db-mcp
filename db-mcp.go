@@ -8,10 +8,11 @@ import (
 	"os"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"loadept.com/pg-mcp/internal/application"
-	"loadept.com/pg-mcp/internal/application/tool"
-	"loadept.com/pg-mcp/internal/config"
-	"loadept.com/pg-mcp/internal/di"
+	"loadept.com/db-mcp/internal/application"
+	"loadept.com/db-mcp/internal/application/tool"
+	"loadept.com/db-mcp/internal/config"
+	"loadept.com/db-mcp/internal/config/db"
+	"loadept.com/db-mcp/internal/di"
 )
 
 var VERSION = "dev"
@@ -23,15 +24,21 @@ func init() {
 }
 
 func main() {
-	uri := flag.String("u", "", "PostgreSQL connection URI")
+	uri := flag.String("u", "", "Database connection URI")
+	dbType := flag.String("e", "", "Database engine (e.g., postgres, mysql)")
 	flag.Parse()
 
 	if *version {
-		fmt.Printf("pg-mcp version %s\n", VERSION)
+		fmt.Printf("db-mcp version - %s\n", VERSION)
 		os.Exit(0)
 	}
+	if *uri == "" || *dbType == "" {
+		fmt.Println("Usage: db-mcp -u <database-uri> -e <engine> [-version]")
+		fmt.Println("Engines: postgres, mysql")
+		os.Exit(1)
+	}
 
-	pg, err := config.NewDBPostgres(*uri)
+	pg, err := db.NewDatabase(*dbType, *uri)
 	if err != nil {
 		fmt.Println("An error occurred while connecting to the database:", err)
 		os.Exit(1)
@@ -39,19 +46,16 @@ func main() {
 	defer pg.Close()
 
 	implementation := &mcp.Implementation{
-		Name:    "PostgreSQL MCP Server",
+		Name:    "Database MCP",
 		Version: VERSION,
 	}
 	server := mcp.NewServer(implementation, nil)
 
-	containerDependencies := di.NewContainer(pg.GetDB())
+	containerDependencies := di.NewContainer(pg.GetDB(), *dbType)
 	tool := tool.LoadTools(
 		containerDependencies.QueryService,
-		containerDependencies.DatabaseInfoService,
 	)
 
-	application.AddTool(server, tool.GetTableInfo)
-	application.AddTool(server, tool.ListTables)
 	application.AddTool(server, tool.ExecuteQuery)
 
 	log.Println("MCP server is running...")

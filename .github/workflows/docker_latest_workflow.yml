@@ -1,4 +1,4 @@
-name: Publish Docker Latest
+name: Publish Docker Latest (Multi-DB MCP)
 
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build . -t loadept/pg-mcp
+          docker build . -t loadept/db-mcp:latest
 
       - name: Push docker image
         env:
@@ -35,4 +35,4 @@ jobs:
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
         run: |
           echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
-          docker push loadept/pg-mcp
+          docker push loadept/db-mcp:latest

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"loadept.com/pg-mcp/internal/repository"
+	"loadept.com/db-mcp/internal/repository"
 )
 
 // QueryService provides business logic for executing database queries.

@@ -1,4 +1,4 @@
-name: Release PostgreSQL MCP
+name: Release Multi-DB MCP
 
 on:
   push:
@@ -8,7 +8,6 @@ on:
 jobs:
   Publish-Github-Release:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,31 +28,31 @@ jobs:
         run: |
           VERSION=$(git describe --tags --abbrev=0)
 
-          GOOS=windows GOARCH=amd64 go build -ldflags "-X main.VERSION=$VERSION" -o pg-mcp.exe .
-          GOOS=linux GOARCH=amd64 go build -ldflags "-X main.VERSION=$VERSION" -o pg-mcp .
+          GOOS=windows GOARCH=amd64 go build -ldflags "-X main.VERSION=$VERSION" -o db-mcp.exe .
+          GOOS=linux GOARCH=amd64 go build -ldflags "-X main.VERSION=$VERSION" -o db-mcp .
 
       - name: Package applications
         run: |
-          mkdir windows-pg-mcp && cp pg-mcp.exe README.md windows-pg-mcp/
-          mkdir linux-pg-mcp && cp pg-mcp README.md linux-pg-mcp/
-          tar -czf windows-pg-mcp.tar.gz windows-pg-mcp
-          tar -czf linux-pg-mcp.tar.gz linux-pg-mcp
-          sha256sum *.tar.gz > checksums-pg-mcp.txt
+          mkdir linux-db-mcp windows-db-mcp
+          cp db-mcp README.md linux-db-mcp/
+          cp db-mcp.exe README.md windows-db-mcp/
+          tar -czf linux-db-mcp.tar.gz linux-db-mcp
+          tar -czf windows-db-mcp.tar.gz windows-db-mcp
+          sha256sum *.tar.gz > checksums.txt
 
       - name: Create Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create ${{ github.ref_name }} \
-            windows-pg-mcp.tar.gz \
-            linux-pg-mcp.tar.gz \
-            checksums-pg-mcp.txt \
-            --title "PostgreSQL MCP Server ${{ github.ref_name }}" \
+            windows-db-mcp.tar.gz \
+            linux-db-mcp.tar.gz \
+            checksums.txt \
+            --title "Multi DB MCP Server ${{ github.ref_name }}" \
             --generate-notes
 
   Publish-Docker-Release:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -63,7 +62,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
-          go-version: '1.25.3'
+          go-version: '1.25.0'
       - run: go version
 
       - name: Install dependencies
@@ -72,7 +71,7 @@ jobs:
 
       - name: Build docker image
         run: |
-          docker build . --build-arg VERSION=${{ github.ref_name }} -t loadept/pg-mcp:${{ github.ref_name }}
+          docker build . --build-arg VERSION=${{ github.ref_name }} -t loadept/db-mcp:${{ github.ref_name }}
 
       - name: Push docker image
         env:
@@ -80,4 +79,4 @@ jobs:
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
         run: |
           echo $DOCKER_PASSWORD | docker login -u $DOCKER_USERNAME --password-stdin
-          docker push loadept/pg-mcp:${{ github.ref_name }}
+          docker push loadept/db-mcp:${{ github.ref_name }}

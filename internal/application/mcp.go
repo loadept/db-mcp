@@ -2,7 +2,7 @@ package application
 
 import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"loadept.com/pg-mcp/internal/domain"
+	"loadept.com/db-mcp/internal/domain"
 )
 
 // AddTool registers an MCP tool with the given server.

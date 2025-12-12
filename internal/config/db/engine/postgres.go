@@ -1,23 +1,19 @@
-package config
+package engine
 
 import (
 	"database/sql"
-	"fmt"
-	"log"
-	"sync"
 	"time"
 
 	_ "github.com/lib/pq"
 )
 
-var (
-	onceDB   sync.Once
-	instance *postgres
-)
+func init() {
+	Register("postgres", &Postgres{})
+}
 
 // postgres encapsulates a PostgreSQL database connection.
 // It provides methods for connection management and query execution.
-type postgres struct {
+type Postgres struct {
 	db *sql.DB
 }
 
@@ -30,11 +26,7 @@ type postgres struct {
 //
 // Returns:
 //   - error: Any error encountered during connection establishment
-func (s *postgres) Connect(pgURI string) error {
-	if pgURI == "" {
-		return fmt.Errorf("postgres URI is required, please provide it as a parameter")
-	}
-
+func (s *Postgres) Connect(pgURI string) error {
 	db, err := sql.Open("postgres", pgURI)
 	if err != nil {
 		return err
@@ -59,7 +51,7 @@ func (s *postgres) Connect(pgURI string) error {
 // Returns:
 //   - string: Current database date in string format
 //   - error: Any error encountered during query execution
-func (s *postgres) getNow() (string, error) {
+func (s *Postgres) GetNow() (string, error) {
 	var now string
 
 	if err := s.db.QueryRow("SELECT CURRENT_DATE::VARCHAR").Scan(&now); err != nil {
@@ -69,36 +61,12 @@ func (s *postgres) getNow() (string, error) {
 	return now, nil
 }
 
-// NewDBPostgres creates a new PostgreSQL connection instance.
-// It implements the singleton pattern to ensure only one database connection
-// is created. The function is safe for concurrent use.
-//
-// Returns:
-//   - *postgres: Singleton postgres instance with established connection
-//   - error: Any error encountered during connection initialization
-func NewDBPostgres(pgURI string) (*postgres, error) {
-	var err error
-
-	onceDB.Do(func() {
-		instance = &postgres{}
-		if err = instance.Connect(pgURI); err == nil {
-			var now string
-
-			now, err = instance.getNow()
-			if err == nil {
-				log.Printf("Connected to PostgreSQL database, current date %s\n", now)
-			}
-		}
-	})
-	return instance, err
-}
-
 // GetDB returns the underlying database connection.
 // It provides access to the raw *sql.DB for query execution.
 //
 // Returns:
 //   - *sql.DB: The database connection pool
-func (s *postgres) GetDB() *sql.DB {
+func (s *Postgres) GetDB() *sql.DB {
 	return s.db
 }
 
@@ -108,6 +76,6 @@ func (s *postgres) GetDB() *sql.DB {
 //
 // Returns:
 //   - error: Any error encountered during connection closure
-func (s *postgres) Close() error {
+func (s *Postgres) Close() error {
 	return s.db.Close()
 }

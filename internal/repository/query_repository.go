@@ -9,7 +9,8 @@ import (
 // It provides methods to safely execute SELECT queries with transaction management
 // and automatic result marshaling.
 type QueryRepository struct {
-	db *sql.DB
+	db         *sql.DB
+	engineType string
 }
 
 // NewQueryRepository creates a new instance of QueryRepository.
@@ -21,8 +22,8 @@ type QueryRepository struct {
 //
 // Returns:
 //   - *QueryRepository: Initialized repository instance
-func NewQueryRepository(db *sql.DB) *QueryRepository {
-	return &QueryRepository{db: db}
+func NewQueryRepository(db *sql.DB, engineType string) *QueryRepository {
+	return &QueryRepository{db: db, engineType: engineType}
 }
 
 // ExecuteQuery executes a read-only SQL query and returns the results as a slice of maps.
@@ -41,10 +42,15 @@ func (r *QueryRepository) ExecuteQuery(
 	ctx context.Context,
 	query string,
 ) ([]map[string]any, error) {
-	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{
+	txOptions := &sql.TxOptions{
 		ReadOnly:  true,
 		Isolation: sql.LevelReadCommitted,
-	})
+	}
+	if r.engineType == "mssql" {
+		txOptions = &sql.TxOptions{}
+	}
+
+	tx, err := r.db.BeginTx(ctx, txOptions)
 	if err != nil {
 		return nil, err
 	}

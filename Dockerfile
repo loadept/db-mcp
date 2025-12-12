@@ -15,7 +15,7 @@ RUN go mod download
 COPY . .
 
 RUN go build -ldflags="-s -w -X main.VERSION=${VERSION}" \
-    -o pg-mcp .
+    -o db-mcp .
 
 # runtime stage
 FROM alpine:3.22
@@ -25,11 +25,11 @@ RUN addgroup -S appgroup && \
 
 WORKDIR /app
 
-COPY --from=build-stage /app/pg-mcp .
+COPY --from=build-stage /app/db-mcp .
 
-RUN chown appuser:appgroup /app/pg-mcp
+RUN chown appuser:appgroup /app/db-mcp
 
 USER appuser
 
-ENTRYPOINT [ "./pg-mcp" ]
+ENTRYPOINT [ "./db-mcp" ]
 CMD [ "-version" ]

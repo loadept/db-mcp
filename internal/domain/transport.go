@@ -11,7 +11,7 @@ type MCPTransport[In, Out any] interface {
 // QueryToolInput represents the input parameters for executing a database query.
 type QueryToolInput struct {
 	// SQL query to execute
-	Query string `json:"query" jsonschema:"Query you want to perform on the Postgres database (SELECT only, maximum 50 rows)"`
+	Query string `json:"query" jsonschema:"SQL SELECT query to execute on the database (maximum 50 rows)"`
 }
 
 // QueryToolOutput represents the output result of a database query execution.
@@ -23,6 +23,8 @@ type QueryToolOutput struct {
 	// Query results as key-value maps
 	Results []map[string]any `json:"results" jsonschema:"Results of the query execution"`
 }
+
+// Note: The following types for table metadata operations are defined below for potential future use.
 
 // TableInfoInput represents the input parameters for retrieving table information.
 type TableInfoInput struct {
