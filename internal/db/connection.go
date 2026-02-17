@@ -5,30 +5,30 @@ import (
 	"log"
 	"sync"
 
-	"github.com/loadept/db-mcp/internal/db/engine"
+	eng "github.com/loadept/db-mcp/internal/db/engine"
 )
 
 var (
 	onceDB   sync.Once
-	instance engine.Engine
+	instance eng.Engine
 )
 
-func NewDatabase(dbType, dbURI string) (engine.Engine, error) {
+func NewDatabase(engine, uri string) (eng.Engine, error) {
 	var err error
 
 	onceDB.Do(func() {
-		instance = engine.GetEngine(dbType)
+		instance = eng.GetEngine(engine)
 		if instance == nil {
-			err = fmt.Errorf("unsupported database type: %s", dbType)
+			err = fmt.Errorf("unsupported database type: %s", engine)
 			return
 		}
 
-		if err = instance.Connect(dbURI); err == nil {
+		if err = instance.Connect(uri); err == nil {
 			var now string
 
 			now, err = instance.GetNow()
 			if err == nil {
-				log.Printf("Connected to %s database, current date %s\n", dbType, now)
+				log.Printf("connected to %s database, current date %s\n", engine, now)
 			}
 		}
 	})
