@@ -5,8 +5,7 @@ import (
 	"log"
 	"sync"
 
-	_ "github.com/lib/pq"
-	"loadept.com/db-mcp/internal/config/db/engine"
+	"github.com/loadept/db-mcp/internal/db/engine"
 )
 
 var (
@@ -14,13 +13,6 @@ var (
 	instance engine.Engine
 )
 
-// NewDatabase creates a new database connection instance.
-// It implements the singleton pattern to ensure only one database connection
-// is created. The function is safe for concurrent use.
-//
-// Returns:
-//   - engine.Engine: Singleton database engine instance with established connection
-//   - error: Any error encountered during connection initialization
 func NewDatabase(dbType, dbURI string) (engine.Engine, error) {
 	var err error
 

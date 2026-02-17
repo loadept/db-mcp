@@ -1,44 +1,68 @@
-package repository
+package tool
 
 import (
 	"context"
 	"database/sql"
+	"fmt"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// QueryRepository handles the execution of read-only database queries.
-// It provides methods to safely execute SELECT queries with transaction management
-// and automatic result marshaling.
-type QueryRepository struct {
+type Tool struct {
 	db         *sql.DB
 	engineType string
 }
 
-// NewQueryRepository creates a new instance of QueryRepository.
-// It initializes the repository with a database connection that will be used
-// for executing read-only queries.
-//
-// Parameters:
-//   - db: Active database connection pool
-//
-// Returns:
-//   - *QueryRepository: Initialized repository instance
-func NewQueryRepository(db *sql.DB, engineType string) *QueryRepository {
-	return &QueryRepository{db: db, engineType: engineType}
+func NewTool(db *sql.DB, engineType string) *Tool {
+	return &Tool{db: db, engineType: engineType}
 }
 
-// ExecuteQuery executes a read-only SQL query and returns the results as a slice of maps.
-// The method runs the query within a read-only transaction at READ COMMITTED isolation level.
-// Results are automatically converted to a generic map structure with column names as keys.
-// Byte arrays are converted to strings for easier handling.
-//
-// Parameters:
-//   - ctx: Context for query cancellation and timeout control
-//   - query: SQL query to execute (should be a SELECT statement)
-//
-// Returns:
-//   - []map[string]any: Slice of maps where each map represents a row with column names as keys
-//   - error: Any error encountered during query execution or result processing
-func (r *QueryRepository) ExecuteQuery(
+type ToolInput struct {
+	Query string `json:"query" jsonschema:"SQL SELECT query to execute on the database (maximum 50 rows)"`
+}
+
+type ToolOutput struct {
+	Detail   string           `json:"detail" jsonschema:"Message describing the result of the query execution"`
+	RowCount int              `json:"row_count" jsonschema:"Number of rows returned by the query"`
+	Results  []map[string]any `json:"results" jsonschema:"Results of the query execution"`
+}
+
+func (t *Tool) ExecuteQuery() (
+	*mcp.Tool,
+	mcp.ToolHandlerFor[ToolInput, ToolOutput],
+) {
+	metadata := &mcp.Tool{
+		Name:        "execute_query",
+		Description: "Executes a SELECT query on the configured database",
+	}
+
+	handler := func(ctx context.Context, req *mcp.CallToolRequest, input ToolInput) (
+		*mcp.CallToolResult,
+		ToolOutput,
+		error,
+	) {
+		results, err := t.query(ctx, input.Query)
+		if err != nil {
+			output := ToolOutput{
+				Detail:   fmt.Sprintf("An error occurred while executing the query: %v", err.Error()),
+				RowCount: 0,
+				Results:  []map[string]any{},
+			}
+			return nil, output, err
+		}
+
+		output := ToolOutput{
+			Detail:   "Query executed successfully.",
+			RowCount: len(results),
+			Results:  results,
+		}
+		return nil, output, nil
+	}
+
+	return metadata, handler
+}
+
+func (t *Tool) query(
 	ctx context.Context,
 	query string,
 ) ([]map[string]any, error) {
@@ -46,11 +70,11 @@ func (r *QueryRepository) ExecuteQuery(
 		ReadOnly:  true,
 		Isolation: sql.LevelReadCommitted,
 	}
-	if r.engineType == "mssql" {
+	if t.engineType == "mssql" {
 		txOptions = &sql.TxOptions{}
 	}
 
-	tx, err := r.db.BeginTx(ctx, txOptions)
+	tx, err := t.db.BeginTx(ctx, txOptions)
 	if err != nil {
 		return nil, err
 	}

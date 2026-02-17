@@ -1,4 +1,4 @@
-module loadept.com/db-mcp
+module github.com/loadept/db-mcp
 
 go 1.25.0
 

@@ -7,21 +7,14 @@ import (
 	"log"
 	"os"
 
+	"github.com/loadept/db-mcp/internal/db"
+	"github.com/loadept/db-mcp/internal/tool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"loadept.com/db-mcp/internal/application"
-	"loadept.com/db-mcp/internal/application/tool"
-	"loadept.com/db-mcp/internal/config"
-	"loadept.com/db-mcp/internal/config/db"
-	"loadept.com/db-mcp/internal/di"
 )
 
 var VERSION = "dev"
 
 var version = flag.Bool("version", false, "Show the application version")
-
-func init() {
-	config.LoadEnvs()
-}
 
 func main() {
 	uri := flag.String("u", "", "Database connection URI")
@@ -33,33 +26,42 @@ func main() {
 		os.Exit(0)
 	}
 	if *uri == "" || *dbType == "" {
-		fmt.Println("Usage: db-mcp -u <database-uri> -e <engine> [-version]")
-		fmt.Println("Engines: postgres, mysql")
+		fmt.Fprintln(os.Stderr, "Usage: db-mcp -u <database-uri> -e <engine> [-version]")
+		fmt.Fprintln(os.Stderr, "Engines: postgres, mysql")
 		os.Exit(1)
 	}
 
-	pg, err := db.NewDatabase(*dbType, *uri)
-	if err != nil {
-		fmt.Println("An error occurred while connecting to the database:", err)
-		os.Exit(1)
-	}
-	defer pg.Close()
+	conn, err := db.NewDatabase(*dbType, *uri)
+	fatalIfErr(err)
 
-	implementation := &mcp.Implementation{
-		Name:    "Database MCP",
-		Version: VERSION,
-	}
-	server := mcp.NewServer(implementation, nil)
+	defer func() {
+		fatalIfErr(conn.Close())
+	}()
 
-	containerDependencies := di.NewContainer(pg.GetDB(), *dbType)
-	tool := tool.LoadTools(
-		containerDependencies.QueryService,
+	server := mcp.NewServer(
+		&mcp.Implementation{
+			Name:    "Multi database MCP",
+			Version: VERSION,
+		},
+		nil,
 	)
 
-	application.AddTool(server, tool.ExecuteQuery)
+	mcpTool := tool.NewTool(conn.GetDB(), *dbType)
+	addTool(server, mcpTool.ExecuteQuery)
 
 	log.Println("MCP server is running...")
-	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
-		log.Fatalf("Server failed to start: %v", err)
+	fatalIfErr(server.Run(context.Background(), &mcp.StdioTransport{}))
+}
+
+func fatalIfErr(err error) {
+	if err != nil {
+		log.Fatal(err)
 	}
+}
+
+type mcpHandler[In, Out any] func() (*mcp.Tool, mcp.ToolHandlerFor[In, Out])
+
+func addTool[In, Out any](server *mcp.Server, tool mcpHandler[In, Out]) {
+	metadata, handler := tool()
+	mcp.AddTool(server, metadata, handler)
 }
