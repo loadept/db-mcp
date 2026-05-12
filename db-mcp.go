@@ -9,8 +9,8 @@ import (
 	"os"
 	"regexp"
 
-	"github.com/loadept/db-mcp/internal/db"
-	"github.com/loadept/db-mcp/internal/tool"
+	"github.com/loadept/db-mcp/v2/internal/db"
+	"github.com/loadept/db-mcp/v2/internal/tool"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 

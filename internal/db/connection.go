@@ -5,7 +5,7 @@ import (
 	"log"
 	"sync"
 
-	eng "github.com/loadept/db-mcp/internal/db/engine"
+	eng "github.com/loadept/db-mcp/v2/internal/db/engine"
 )
 
 var (
